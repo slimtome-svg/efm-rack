@@ -23,6 +23,45 @@
 #include <rack.hpp>
 #include <regex>
 #include <thread>
+#ifdef _WIN32
+#include <filesystem>
+#include <fcntl.h>
+#include <io.h>
+#include <sys/stat.h>
+#include <windows.h>
+#endif
+
+namespace presetFiles {
+#ifdef _WIN32
+using Path = std::filesystem::path;
+static Path fromUtf8(const std::string& name) { return std::filesystem::u8path(name); }
+
+static int createTemp(Path& path) {
+    auto name = path.wstring();
+    if (_wmktemp_s(name.data(), name.size() + 1) != 0) return -1;
+    path = name;
+    return _wopen(path.c_str(), _O_CREAT | _O_EXCL | _O_RDWR | _O_BINARY,
+                  _S_IREAD | _S_IWRITE);
+}
+static int flush(int fd) { return _commit(fd); }
+static bool publish(const Path& temporary, const Path& destination, bool replace) {
+    return MoveFileExW(temporary.c_str(), destination.c_str(),
+                       replace ? MOVEFILE_REPLACE_EXISTING : 0) != 0;
+}
+static void cleanup(const Path& path) { _wunlink(path.c_str()); }
+#else
+using Path = std::string;
+static Path fromUtf8(const std::string& name) { return name; }
+static int createTemp(Path& path) { return mkstemp(path.data()); }
+static int flush(int fd) { return fsync(fd); }
+static bool publish(const Path& temporary, const Path& destination, bool replace) {
+    return replace ? std::rename(temporary.c_str(), destination.c_str()) == 0
+                   : link(temporary.c_str(), destination.c_str()) == 0;
+}
+static void cleanup(const Path& path) { unlink(path.c_str()); }
+#endif
+}
+
 using namespace rack;
 using namespace std::chrono;
 extern "C" {
@@ -639,7 +678,7 @@ struct FM1 : Module {
   }
 
   static std::vector<uint8_t> readLibrarySound(const std::string& path,uint32_t fingerprint) {
-    std::ifstream file(path,std::ios::binary|std::ios::ate);
+    std::ifstream file(presetFiles::fromUtf8(path),std::ios::binary|std::ios::ate);
     if (!file || file.tellg() <= 9 || file.tellg() > 521) return {};
     std::vector<uint8_t> data(size_t(file.tellg()));
     file.seekg(0);
@@ -653,18 +692,17 @@ struct FM1 : Module {
 
   static bool writeLibrarySound(const std::string& path, uint32_t fingerprint,
                                 const std::vector<uint8_t>& record, bool replace) {
-    std::string temporary = path + ".XXXXXX";
-    const int fd = mkstemp(temporary.data());
+    auto temporary = presetFiles::fromUtf8(path + ".XXXXXX");
+    const int fd = presetFiles::createTemp(temporary);
     if (fd < 0) return false;
     const std::array<uint8_t,9> header{'E','F','M','S',1,
         uint8_t(fingerprint),uint8_t(fingerprint>>8),uint8_t(fingerprint>>16),uint8_t(fingerprint>>24)};
     const bool written = write(fd,header.data(),header.size()) == ssize_t(header.size()) &&
-        write(fd,record.data(),record.size()) == ssize_t(record.size()) && fsync(fd)==0;
+        write(fd,record.data(),record.size()) == ssize_t(record.size()) && presetFiles::flush(fd)==0;
     const bool closed = close(fd)==0;
-    const bool ok = written && closed && (replace
-        ? system::exists(path) && std::rename(temporary.c_str(),path.c_str())==0
-        : link(temporary.c_str(),path.c_str())==0);
-    unlink(temporary.c_str());
+    const bool ok = written && closed && (!replace || system::exists(path)) &&
+        presetFiles::publish(temporary, presetFiles::fromUtf8(path), replace);
+    presetFiles::cleanup(temporary);
     return ok;
   }
 
@@ -2699,19 +2737,17 @@ struct FM1 : Module {
       json_array_append_new(mix, json_real(params[id].getValue()));
     auto* document = json_pack("{s:s,s:i,s:o,s:o}", "format", setupFormat,
         "version", 1, "state", state, "mixer", mix);
-    std::string temporary = path + ".XXXXXX";
-    const int fd = mkstemp(temporary.data());
+    auto temporary = presetFiles::fromUtf8(path + ".XXXXXX");
+    const int fd = presetFiles::createTemp(temporary);
     bool written = fd >= 0 && json_dumpfd(document, fd, JSON_COMPACT) == 0;
     if (written) {
       const auto size = lseek(fd, 0, SEEK_CUR);
-      written = size > 0 && uintmax_t(size) <= maxSetupBytes && fsync(fd) == 0;
+      written = size > 0 && uintmax_t(size) <= maxSetupBytes && presetFiles::flush(fd) == 0;
     }
     if (fd >= 0) {
       const bool closed = close(fd) == 0;
-      written = written && closed && (replace
-          ? std::rename(temporary.c_str(),path.c_str())==0
-          : link(temporary.c_str(),path.c_str())==0);
-      unlink(temporary.c_str());
+      written = written && closed && presetFiles::publish(temporary, presetFiles::fromUtf8(path), replace);
+      presetFiles::cleanup(temporary);
     }
     json_decref(document);
     if (written) setupPath = path;
@@ -2719,7 +2755,7 @@ struct FM1 : Module {
   }
 
   bool loadSetup(const std::string& path) {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    std::ifstream file(presetFiles::fromUtf8(path), std::ios::binary | std::ios::ate);
     if (!file || file.tellg() <= 0 || uintmax_t(file.tellg()) > maxSetupBytes)
       return false;
     std::string contents(size_t(file.tellg()), '\0');

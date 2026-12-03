@@ -55,6 +55,9 @@ root = Path(output).resolve()
 root.mkdir(parents=True, exist_ok=True)
 env = os.environ.copy()
 configure_rust(env, target)
+if target.endswith("-windows-gnu"):
+    # The final DLL is linked by MinGW, using its own Win32 import libraries.
+    env["WINAPI_NO_BUNDLED_LIBRARIES"] = "1"
 if target.endswith("-apple-darwin"):
     minimum = "11.0" if target.startswith("aarch64") else "10.12"
     env.setdefault("MACOSX_DEPLOYMENT_TARGET", minimum)

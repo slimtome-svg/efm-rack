@@ -6,6 +6,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <iterator>
+#include <vector>
 
 
 struct RfmPlayer {

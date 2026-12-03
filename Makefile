@@ -10,6 +10,10 @@ ARCHIVE := $(NATIVE)/libfm1rack.a
 SOURCES += src/module.cpp
 EXTRA_CXXFLAGS += -std=c++17 -I$(NATIVE)/include
 EXTRA_FLAGS += -O2 -fno-unsafe-math-optimizations
+ifeq ($(ARCH_NAME),win-x64)
+# Wasmtime and WASI are linked into the plug-in as a static library.
+EXTRA_CXXFLAGS += -DWASI_API_EXTERN= -DWASM_API_EXTERN=
+endif
 OBJECTS += $(ARCHIVE)
 EXTRA_LDFLAGS += $(shell cat $(NATIVE)/system-libs 2>/dev/null)
 DISTRIBUTABLES += res Firmwares notices README.md MANUAL.md LICENSE Emulator-LICENSE Added-engine-sources.csv Imported-engine-sources.csv Expansion-engine-sources.csv Slider-Coverage.md Wobble-Host-Audition.md
