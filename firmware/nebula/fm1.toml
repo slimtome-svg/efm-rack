@@ -1,0 +1,18 @@
+# NEBULA's build settings (fm1-base tools/build.py)
+name = "NEBULA"
+id_prefix = "FM-1_38"          # package identity: dev FM-1_3800, releases FM-1_38XXYYZZ
+usb_manufacturer = "fm1-base"
+usb_product = "NEBULA FM-1"
+o2 = ["dsp/engine.c"]          # the engine at -O2
+words = "words.tsv"
+ble = false
+cpu2 = true                    # the voices split over both cores
+cpu2_fallback = true           # one core after a failure, until power-off
+cpu2_stack = 4096
+crash_history = true          # the crash records kept across power-offs (fm1_remote.py crashes)
+tagline = "a two-oscillator analog-style poly synth for the FM-1"
+licence = "GPL-3.0-only"
+credits = "Built on fm1-base (MPL-2.0) and felucca-bsp (MPL-2.0)."
+author = "Tim Cox"
+description = "Two morphing oscillators with sync, FM, a sub and noise, a 2-pole multimode filter and a 4-pole low-pass in series or parallel, three looping envelopes, three LFOs, a twelve-slot modulation matrix, unison, analog slop, distortion, chorus, delay and reverb, an arpeggiator and a 16-step sequencer. Eight voices across both cores. USB audio in from the computer, through the effects or the filters."
+tags = ["synth"]

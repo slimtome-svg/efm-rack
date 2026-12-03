@@ -1,0 +1,23 @@
+# PROTECTOR's build settings (fm1-base tools/build.py)
+name = "PROTECTOR"
+id_prefix = "FM-1_41"          # package identity: dev FM-1_4100, releases FM-1_41XXYYZZ
+usb_manufacturer = "fm1-base"
+usb_product = "PROTECTOR FM-1"
+o2 = ["dsp/engine.c"]          # the engine at -O2
+words = "words.tsv"
+ble = false
+cpu2 = true                    # the lead and the pad on the second core
+cpu2_fallback = true           # one core after a failure, until power-off
+cpu2_stack = 4096
+crash_history = true
+companion = true               # the phone backup (0.3.5): songs, sound banks, current song and settings as files
+# mirror: off from 0.3.5 (too slow to watch over USB-MIDI); app.c keeps its pacing under FM1B_MIRROR, compiled out
+emu = ["midi"]                  # the emulator (tools/build.py --web): a MIDI keyboard or the computer's MIDI plays it (0.3.4)
+tagline = "an eight-part performance groovebox for the FM-1"
+licence = "GPL-3.0-only"
+credits = "Built on fm1-base (MPL-2.0) and felucca-bsp (MPL-2.0)."
+author = "Tim Cox"
+description = "Eight parts (kick, snare, hats, perc, bass, lead, pad, FX) from one song generator: 303-style acid bass, screaming leads, supersaw pads, crunchy drums. Black keys mute, white keys punch in stutter, tape stop, freeze, reverse, filter sweeps, comb, phaser and flanger. Chop, chords, sections, wander, and Karen and her 18 cats fighting bad landlords on screen, in time with the music."
+tags = ["groovebox", "sequencer", "drum-machine", "generative", "game"]
+screenshot = "docs/img/screen.png"   # the PERFORM page, from the simulator
+# install and repo: no public page or repository yet, so the build names them in one warning (a dev build is fine)

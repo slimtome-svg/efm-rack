@@ -1,0 +1,19 @@
+# WAVE EIGHT's build settings (fm1-base tools/build.py)
+name = "WAVE_EIGHT"
+id_prefix = "FM-1_37"          # package identity: dev FM-1_3700, releases FM-1_37XXYYZZ
+usb_manufacturer = "fm1-base"
+usb_product = "WAVE EIGHT FM-1"
+o2 = ["dsp/engine.c"]          # the engine at -O2
+words = "words.tsv"
+ble = false
+cpu2 = true                    # the voices split over both cores
+cpu2_fallback = true           # one core after a failure, until power-off
+cpu2_stack = 4096
+crash_history = true          # the crash records kept across power-offs (fm1_remote.py log crashes)
+tagline = "a wavetable synth for the FM-1"
+licence = "GPL-3.0-only"
+credits = "Built on fm1-base (MPL-2.0) and felucca-bsp (MPL-2.0)."
+author = "Tim Cox"
+description = "Two wavetable oscillators with sixteen tables and ten warps, a sub and noise, a stereo filter, three envelopes, three LFOs, an eight-slot modulation matrix, distortion, chorus, delay and reverb, an arpeggiator and a 16-step sequencer. USB audio in and out: run the computer's audio through the filter and effects or through the notes you play, let its loudness and pitch play the synth, ring-modulate or FM the oscillators with it, or grab a few seconds of it to play across the keys or as a wavetable. Eight voices across both cores."
+tags = ["synth"]
+o2_cflags = ["-DGRAB_BYTES=20480"]   # the sampler (build.zsh sets it)

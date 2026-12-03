@@ -1,0 +1,18 @@
+[package]
+name="fm1rack"
+version="0.1.0"
+edition="2021"
+[lib]
+path="native.rs"
+crate-type=["staticlib"]
+[dependencies]
+fm1-soc={path="vendor/crates/fm1-soc"}
+
+wasmtime-c-api-impl = { version = "=50.0.0", features = ["cranelift", "wasi", "parallel-compilation"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+[features]
+audit_probe = []

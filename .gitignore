@@ -1,0 +1,9 @@
+/build/
+/dep/
+/dist/
+/.rust-build-tools/
+/bridge/target/
+/plugin.dylib
+/plugin.dll
+/plugin.so
+.DS_Store

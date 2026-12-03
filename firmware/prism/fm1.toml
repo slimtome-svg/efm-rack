@@ -1,0 +1,18 @@
+# PRISM's build settings (fm1-base tools/build.py)
+name = "PRISM"
+id_prefix = "FM-1_39"          # package identity: dev FM-1_3900, releases FM-1_39XXYYZZ
+usb_manufacturer = "fm1-base"
+usb_product = "PRISM FM-1"
+o2 = ["dsp/engine.c"]          # the engine at -O2
+words = "words.tsv"
+ble = false
+cpu2 = true                    # the voices split over both cores
+cpu2_fallback = true           # one core after a failure, until power-off
+cpu2_stack = 4096
+crash_history = true          # the crash records kept across power-offs (fm1_remote.py crashes)
+tagline = "a three-oscillator virtual-analog synth for the FM-1"
+licence = "GPL-3.0-only"
+credits = "Built on fm1-base (MPL-2.0) and felucca-bsp (MPL-2.0)."
+author = "Tim Cox"
+description = "Three oscillators with sync and FM, two filters with twenty model types in series, parallel or split, three looping envelopes, three LFOs, a twelve-slot modulation matrix, unison, distortion, chorus, delay and reverb, an arpeggiator and a 16-step sequencer. Eight voices across both cores. A vocoder and USB audio in from the computer."
+tags = ["synth"]

@@ -1,0 +1,211 @@
+#include <patch.hpp>
+#include "../src/module.cpp"
+#include <cassert>
+#include <iostream>
+
+int main(int argc,char** argv) {
+  assert(argc==5);
+  rack::Context context;
+  rack::contextSet(&context);
+  rack::asset::systemDir=argv[1];
+  rack::asset::userDir=argv[2];
+  rack::asset::init();
+  context.event = new rack::widget::EventState;
+  context.engine = new rack::engine::Engine;
+  context.history = new rack::history::State;
+  context.patch = new rack::patch::Manager;
+  settings::showTipsOnLaunch = false;
+  rack::window::init();
+  context.window = new rack::window::Window;
+  glfwHideWindow(context.window->win);
+  context.scene = new rack::app::Scene;
+  std::cerr<<"Rack scene initialized"<<std::endl;
+  Plugin plugin;
+  plugin.path=argv[3];
+  pluginInstance=&plugin;
+  auto* m = new FM1;
+  context.engine->addModule(m);
+  auto* panel = new FM1Widget(m);
+  context.scene->box.size={420,380};
+  context.scene->addChild(panel);
+  panel->screen->controlGroup=Screen::RoutingControls;
+  assert(!m->slotChooser);
+  auto* vg=context.window->vg;
+  auto render=[&](const std::string& name, widget::Widget* overlay=nullptr) {
+    glViewport(0,0,420,380);
+    glClear(GL_COLOR_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
+    widget::Widget::DrawArgs args{};
+    args.vg=vg;
+    args.clipBox={{0,0},{420,380}};
+    nvgBeginFrame(vg,420,380,1);
+    panel->draw(args);
+    if (overlay) overlay->draw(args);
+    nvgEndFrame(vg);
+    std::array<uint8_t,420*380*3> rgb;
+    glPixelStorei(GL_PACK_ALIGNMENT,1);
+    glReadPixels(0,0,420,380,GL_RGB,GL_UNSIGNED_BYTE,rgb.data());
+    std::ofstream out(std::string(argv[4])+"/"+name+".ppm",std::ios::binary);
+    out<<"P6\n420 380\n255\n";
+    for(int y=379;y>=0;--y) out.write(reinterpret_cast<const char*>(rgb.data()+y*420*3),420*3);
+    assert(out.good());
+  };
+  auto* screen=panel->screen;
+  auto& event=*context.event;
+  event.rootWidget=context.scene;
+  const auto screenPoint=[&](float x,float y) { return screen->getAbsoluteOffset({x,y}); };
+  const auto rowY=[](int row) { return Screen::firstRouteY+(row%8)*Screen::visibleRouteRowH+5.f; };
+  const auto click=[&](float x,float y) {
+    const auto pos=screenPoint(x,y);
+    context.scene->mousePos=pos;
+    event.handleButton(pos,GLFW_MOUSE_BUTTON_LEFT,GLFW_PRESS,0);
+    event.handleButton(pos,GLFW_MOUSE_BUTTON_LEFT,GLFW_RELEASE,0);
+  };
+  const auto findMenu=[](auto&& self,widget::Widget* root)->ui::Menu* {
+    if(auto* menu=dynamic_cast<ui::Menu*>(root)) return menu;
+    for(auto* child:root->children) if(auto* menu=self(self,child)) return menu;
+    return nullptr;
+  };
+  const auto overlayCount=context.scene->children.size();
+  const auto menu=[&]() {
+    assert(context.scene->children.size()==overlayCount+1);
+    auto* found=findMenu(findMenu,context.scene->children.back());
+    assert(found);
+    return found;
+  };
+  const auto closeMenu=[&]() {
+    auto* overlay=context.scene->children.back();
+    event.finalizeWidget(overlay);
+    context.scene->removeChild(overlay);
+    delete overlay;
+  };
+  click(32.f,rowY(0));
+  assert(menu()->children.size()==modulation::sourceCount);
+  auto* source=dynamic_cast<ui::MenuItem*>(menu()->children.back());
+  assert(source && source->text==m->inputModeLabel(7));
+  source->doAction();
+  closeMenu();
+  assert(m->modulationRoute(0).source==7 && m->modulationRoute(0).target==modulation::Off);
+  click(screen->routingTargetX()+4.f,rowY(0));
+  assert(menu()->children.size()==4);
+  assert(dynamic_cast<ui::MenuLabel*>(menu()->children.front())->text=="Edit route");
+  auto* destinationMenu=dynamic_cast<ui::MenuItem*>(*std::next(menu()->children.begin(),2));
+  assert(destinationMenu && destinationMenu->text=="Destination");
+  auto* destinations=destinationMenu->createChildMenu();
+  assert(destinations->children.size()==modulation::TargetCount);
+  auto* destination=dynamic_cast<ui::MenuItem*>(*std::next(destinations->children.begin(),modulation::PanA));
+  assert(destination && destination->text=="A pan");
+  widget::EventContext routeContext;
+  widget::Widget::ActionEvent routeAction;
+  routeAction.context=&routeContext;
+  destination->onAction(routeAction);
+  auto* routeDepth=dynamic_cast<ModulationSlider*>(menu()->children.back());
+  assert(routeDepth && routeDepth->control.getValue()==100.f);
+  routeDepth->control.setValue(96.f);
+  delete destinations;
+  closeMenu();
+  auto assertRoute=[&](int index,int source,int target,int depth) {
+    const auto route=m->modulationRoute(index);
+    assert(route.source==source && route.target==target && route.depth==depth);
+  };
+  const auto drag=[&](int row,float delta,int expected,const char* capture=nullptr) {
+    const auto pos=screenPoint(screen->routingAmountX()+6.f,rowY(row));
+    context.scene->mousePos=pos;
+    event.handleButton(pos,GLFW_MOUSE_BUTTON_LEFT,GLFW_PRESS,0);
+    assert(event.getDraggedWidget()==screen);
+    assert(context.scene->children.size()==overlayCount);
+    event.handleHover(pos.plus({delta,0}),{delta,0});
+    assert(m->modulationRoute(row).depth==expected);
+    if (capture) render(capture);
+    event.handleButton(pos.plus({delta,0}),GLFW_MOUSE_BUTTON_LEFT,GLFW_RELEASE,0);
+    assert(screen->routingAmountDrag==-1 && context.scene->children.size()==overlayCount);
+  };
+  assertRoute(0,7,modulation::PanA,96);
+  click(screen->routingAmountX()+6.f,rowY(0));
+  assert(menu()->children.size()==3);
+  assert(dynamic_cast<ui::MenuLabel*>(menu()->children.front())->text=="Amount");
+  assert(dynamic_cast<AmountScale*>(menu()->children.back()));
+  auto* amountSlider=dynamic_cast<ModulationSlider*>(*std::next(menu()->children.begin()));
+  assert(amountSlider && amountSlider->control.getString()=="96%");
+  auto* amountOverlay=context.scene->children.back();
+  amountOverlay->box.size={420,380};
+  amountOverlay->step();
+  amountOverlay->step();
+  const auto sliderPoint=amountSlider->getAbsoluteOffset(amountSlider->box.size.div(2));
+  event.handleButton(sliderPoint,GLFW_MOUSE_BUTTON_LEFT,GLFW_PRESS,0);
+  event.handleHover(sliderPoint.plus({-60.f,0.f}),{-60.f,0.f});
+  assert(amountSlider->control.getValue()<96.f);
+  event.handleButton(sliderPoint.plus({-60.f,0.f}),GLFW_MOUSE_BUTTON_LEFT,GLFW_RELEASE,0);
+  amountSlider->control.setValue(100.f);
+  render("amount-popup-100",amountOverlay);
+  amountSlider->control.setValue(-25.f);
+  assert(amountSlider->control.getString()=="−25%");
+  render("amount-popup-negative",amountOverlay);
+  amountSlider->control.setValue(100.f);
+  closeMenu();
+  assert(Screen::routeAmountLabel(m->modulationRoute(0))=="100%");
+  render("routing-amount-100");
+  drag(0,-2.f,98);
+  drag(0,2.9f,100);
+  drag(0,-3.f,97);
+  drag(0,2.f,99,"routing-amount-99");
+  assert(Screen::routeAmountLabel(m->modulationRoute(0))=="99%");
+  drag(0,-99.f,0,"routing-amount-zero");
+  assert(Screen::routeAmountLabel(m->modulationRoute(0))=="0%");
+  assertRoute(0,7,modulation::PanA,0);
+  drag(0,-25.f,-25,"routing-amount-negative");
+  assert(Screen::routeAmountLabel(m->modulationRoute(0))=="−25%");
+  ModulationQuantity popupDepth(m,0,false);
+  assert(popupDepth.getDisplayValueString()=="−25");
+  popupDepth.setValue(25.f);
+  assert(Screen::routeAmountLabel(m->modulationRoute(0))=="25%");
+  assert(popupDepth.getDisplayValueString()=="25");
+  drag(0,-62.f,-37);
+  assertRoute(0,7,modulation::PanA,-37);
+  m->setModulationRoute(1,{4,modulation::NoteB,65,41,-1});
+  click(screen->routingAmountX()+6.f,rowY(1));
+  ModulationSlider* note=nullptr;
+  ui::MenuItem* channel=nullptr;
+  for(auto* child:menu()->children) {
+    if(auto* slider=dynamic_cast<ModulationSlider*>(child)) note=slider;
+    if(auto* item=dynamic_cast<ui::MenuItem*>(child)) {
+      assert(item->text=="Channel");
+      channel=item;
+    }
+  }
+  assert(note && note->control.note && channel);
+  note->control.setValue(64.f);
+  auto* channels=channel->createChildMenu();
+  assert(channels && channels->children.size()==17);
+  auto* choice=dynamic_cast<ui::MenuItem*>(*std::next(channels->children.begin(),10));
+  assert(choice && choice->text=="10");
+  widget::EventContext select;
+  widget::Widget::ActionEvent action;
+  action.context=&select;
+  choice->onAction(action);
+  delete channels;
+  closeMenu();
+  assertRoute(1,4,modulation::NoteB,65);
+  assert(m->modulationRoute(1).note==64 && m->modulationRoute(1).channel==9);
+  render("routing-columns-first-page");
+  click(screen->routingPager()+27.f,8.f);
+  assert(screen->routingBank==1);
+  for(int i=8;i<16;++i) {
+    assertRoute(i,0,modulation::Off,100);
+    drag(i,float(-i),100-i);
+    assertRoute(i,0,modulation::Off,100-i);
+  }
+  render("routing-columns-second-page");
+  auto* saved=m->dataToJson();
+  m->dataFromJson(saved);
+  json_decref(saved);
+  assertRoute(0,7,modulation::PanA,-37);
+  assertRoute(15,0,modulation::Off,85);
+  assert(m->modulationRoute(1).note==64 && m->modulationRoute(1).channel==9);
+  auto* legacy=json_object();
+  m->dataFromJson(legacy);
+  json_decref(legacy);
+  for(int i=0;i<16;++i) assertRoute(i,0,modulation::Off,100);
+  context.scene->removeChild(panel);
+  delete panel;
+  std::cout<<"PASS Rack events isolate all routing editors, drag signed depth live, edit note/channel, and recall patches"<<std::endl;
+}
