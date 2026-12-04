@@ -2533,7 +2533,9 @@ struct FM1 : Module {
       meterPeak = 0.f;
     }
   }
-  json_t *dataToJson() override {
+  json_t *dataToJson() override { return saveState(true); }
+
+  json_t *saveState(bool shareFirmware, const std::map<std::string, BankEntry>* firstBank = nullptr) {
     std::map<std::string, BankEntry> savedBank;
     std::vector<uint8_t> savedPackage, savedFlash, savedHostFlash;
     std::string savedName, savedKey, savedDirectory, savedUserPresetName;
@@ -2623,6 +2625,9 @@ struct FM1 : Module {
       auto *obj = json_object();
       if (it.first == savedKey && it.second.bytes == savedPackage)
         json_object_set_new(obj, "active", json_true());
+      else if (firstBank && firstBank->count(it.first) &&
+               firstBank->at(it.first).bytes == it.second.bytes)
+        json_object_set_new(obj, "sameFirmwareAsA", json_true());
       else
         json_object_set_new(
             obj, "bytes",
@@ -2692,7 +2697,7 @@ struct FM1 : Module {
     }
     if (auto *other = secondSlot.load()) {
       auto *slots = json_object();
-      json_object_set_new(slots, "b", other->dataToJson());
+      json_object_set_new(slots, "b", other->saveState(shareFirmware, shareFirmware ? &savedBank : nullptr));
       auto *lanes = json_array();
       for (auto &route : laneSlots)
         json_array_append_new(lanes, json_integer(route.load()));
@@ -2726,7 +2731,7 @@ struct FM1 : Module {
   }
 
   bool saveSetup(const std::string& path, bool replace = true) {
-    auto* state = dataToJson();
+    auto* state = saveState(false);
     json_object_del(state,"setupPath");
     if (!json_object_get(state, "slots")) {
       FM1 empty(true);
@@ -2878,7 +2883,7 @@ struct FM1 : Module {
   void dataFromJson(json_t* data) override { restoreData(data); }
 
   void restoreData(json_t* j, std::array<CorePtr,2>* prepared = nullptr,
-                   std::array<std::unique_ptr<RfmPlayer>,2>* preparedHosts = nullptr) {
+                   std::array<std::unique_ptr<RfmPlayer>,2>* preparedHosts = nullptr, json_t* firstSlot = nullptr) {
     const auto pairModes = json_integer_value(json_object_get(j, "monoOutputPairs"));
     if (!nestedEngine) monoOutputPairs = pairModes >= 0 && pairModes <= 15 ? unsigned(pairModes) : 0;
     if (!nestedEngine) {
@@ -3016,6 +3021,11 @@ struct FM1 : Module {
       if (json_is_object(entries)) {
         json_object_foreach(entries, key, entry) {
           auto *bytes = json_object_get(entry, "bytes");
+          if (!bytes && firstSlot && json_is_true(json_object_get(entry,"sameFirmwareAsA"))) {
+            auto* source = json_object_get(json_object_get(firstSlot,"engineBank"),key);
+            bytes = json_is_true(json_object_get(source,"active"))
+                ? json_object_get(firstSlot,"package") : json_object_get(source,"bytes");
+          }
           if (json_is_true(json_object_get(entry, "active")) &&
               val("bankKey") == key && (!package.empty() || choral))
             bank[key].bytes = package;
@@ -3065,7 +3075,7 @@ struct FM1 : Module {
         restore("pitchGate", i, laneSlots[i], 3);
     if (auto *slots = nestedEngine ? nullptr : json_object_get(j, "slots")) {
       if (auto *bState = json_object_get(slots, "b")) {
-        ensureSecondSlot()->restoreData(bState, prepared, preparedHosts);
+        ensureSecondSlot()->restoreData(bState, prepared, preparedHosts, j);
         auto *lanes = json_object_get(slots, "pitchGate");
         for (int i = 0; i < 4; ++i) {
           auto *route = json_array_get(lanes, i);
