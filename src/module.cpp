@@ -508,7 +508,9 @@ struct FM1 : Module {
   }
   int cvSteps[4]{};
   std::string directory, setupPath;
+  std::atomic<bool> restoreFactoryBrowser{false};
   struct BankEntry {
+    bool factoryBrowserEntry = false;
     std::vector<uint8_t> bytes, flash, hostFlash;
     uint32_t contentHash = 0;
     int hostPreset = -1;
@@ -1174,6 +1176,7 @@ struct FM1 : Module {
       addBundledHostEngine();
       return;
     }
+    const bool factory = pluginInstance && dir == asset::plugin(pluginInstance, "Firmwares");
     unsigned count = 0;
     for (auto &path : system::getEntries(dir)) {
       if (string::lowercase(system::getExtension(path)) != ".fwsc")
@@ -1194,6 +1197,7 @@ struct FM1 : Module {
         entry.profile = native_browser::identify(bytes);
         entry.bytes = std::move(bytes);
       }
+      if (factory && key == system::getStem(path)) bank.at(key).factoryBrowserEntry = true;
       ++count;
     }
     count += addBundledHostEngine();
@@ -2537,6 +2541,7 @@ struct FM1 : Module {
 
   json_t *saveState(bool shareFirmware, const std::map<std::string, BankEntry>* firstBank = nullptr) {
     std::map<std::string, BankEntry> savedBank;
+    bool omittedFactory = restoreFactoryBrowser.load();
     std::vector<uint8_t> savedPackage, savedFlash, savedHostFlash;
     std::string savedName, savedKey, savedDirectory, savedUserPresetName;
     int savedSelection = -1;
@@ -2547,7 +2552,16 @@ struct FM1 : Module {
       std::lock_guard<std::mutex> lock(guard);
       for (unsigned i=0; i<savedMotion.size(); ++i)
         savedMotion[i] = motionTracks[i].timeline;
-      savedBank = bank;
+      for (const auto& item : bank) {
+        const auto& entry = item.second;
+        if (shareFirmware && entry.factoryBrowserEntry && item.first != bankKey &&
+            entry.flash.empty() && entry.hostFlash.empty() && entry.hostPreset < 0 &&
+            entry.midiChannel < 0 && !entry.userPresetsReady) {
+          omittedFactory = true;
+          continue;
+        }
+        savedBank.insert(item);
+      }
       savedPackage = package;
       savedName = name;
       savedKey = bankKey;
@@ -2645,6 +2659,7 @@ struct FM1 : Module {
       json_object_set_new(entries, it.first.c_str(), obj);
     }
     json_object_set_new(root, "engineBank", entries);
+    if (omittedFactory) json_object_set_new(root, "factoryBrowser", json_true());
     json_object_set_new(root, "midiIn", midiInput.toJson());
     json_object_set_new(root, "clipperEncoderProfile", json_integer(clipperProfile.load()));
     json_object_set_new(root, "midiThru", midiOutput.toJson());
@@ -3012,6 +3027,7 @@ struct FM1 : Module {
     for (int i = 0; i < 4; i++)
       restore("cvRouting", i, cvRoute[i], 4);
     directory = val("directory");
+    restoreFactoryBrowser = json_is_true(json_object_get(j, "factoryBrowser"));
     {
       std::lock_guard<std::mutex> lock(guard);
       bank.clear();
@@ -3053,6 +3069,20 @@ struct FM1 : Module {
       auto keyName = val("bankKey");
       if (bank.count(keyName) && bank.at(keyName).bytes == package)
         bankKey = keyName;
+    }
+    // Older patches serialized the entire browser cache. Identify only exact shipped
+    // files so custom imports with a matching name survive their first resave.
+    if (!restoreFactoryBrowser && pluginInstance && json_object_size(json_object_get(j,"engineBank")) > 0) {
+      const auto dir = asset::plugin(pluginInstance, "Firmwares");
+      if (system::isDirectory(dir)) for (const auto& path : system::getEntries(dir)) {
+        if (string::lowercase(system::getExtension(path)) != ".fwsc") continue;
+        const auto key = system::getStem(path);
+        const auto bytes = readBytes(path);
+        std::lock_guard<std::mutex> lock(guard);
+        auto entry = bank.find(key);
+        if (entry != bank.end() && !bytes.empty() && entry->second.bytes == bytes)
+          entry->second.factoryBrowserEntry = true;
+      }
     }
     if (auto *in = json_object_get(j, "midiIn"))
       midiInput.fromJson(in);
@@ -4588,7 +4618,7 @@ struct Screen : widget::OpaqueWidget {
     m->confirm = false;
     if (!m->picking)
       return;
-    if (!triedFolder) {
+    if (m->restoreFactoryBrowser.exchange(false) || !triedFolder) {
       triedFolder = true;
       std::string dir;
       {

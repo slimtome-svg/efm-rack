@@ -17,7 +17,12 @@ int main() {
   a.bank["collision"].bytes = {10};
   b.bank["collision"].bytes = {20};
   b.bank["only B"].bytes = {30};
+  a.bank["factory"].bytes = {4, 5};
+  a.bank["factory"].factoryBrowserEntry = true;
+  b.bank["factory"] = a.bank["factory"];
+  b.bank["factory"].midiChannel = 9;
   auto* state = a.dataToJson();
+  assert(!json_object_get(json_object_get(state, "engineBank"), "factory"));
   auto* second = json_object_get(json_object_get(state, "slots"), "b");
   auto* entries = json_object_get(second, "engineBank");
   auto* shared = json_object_get(entries, "shared");
