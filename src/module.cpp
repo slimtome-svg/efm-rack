@@ -1332,6 +1332,17 @@ struct FM1 : Module {
 
   std::atomic<int> routes[4];
   std::atomic<unsigned> monoOutputPairs{0};
+  std::atomic<bool> foldUnpatchedB{true};
+
+  void splitEngineOutputs() {
+    auto* b = ensureSecondSlot();
+    foldUnpatchedB = false;
+    routes[0] = 1;
+    routes[1] = 0;
+    b->routes[0] = 0;
+    b->routes[1] = 1;
+    monoOutputPairs.fetch_and(~3u);
+  }
   std::array<std::atomic<int>, OUTPUTS> monoRoutes;
   std::array<std::atomic<float>, OUTPUTS> stereoInputPan;
   std::array<float, OUTPUTS> stereoRightGain{};
@@ -2200,7 +2211,8 @@ struct FM1 : Module {
     }
     const bool defaultOutputs = defaultOutputRouting(other);
     if (defaultOutputs) {
-      const float target = outputs[2].isConnected() || outputs[3].isConnected() ? 0.f : 1.f;
+      const float target = foldUnpatchedB.load(std::memory_order_relaxed) &&
+          !outputs[2].isConnected() && !outputs[3].isConnected() ? 1.f : 0.f;
       pair2Fold = pair2Fold < 0.f ? target : smoothGain(pair2Fold, target, args.sampleTime);
     } else {
       pair2Fold = -1.f;
@@ -2672,6 +2684,8 @@ struct FM1 : Module {
     if (!nestedEngine && (stereoInputTrim[0]!=1.f || stereoInputTrim[1]!=1.f))
       json_object_set_new(root,"stereoInputTrim",
           json_pack("[ff]",double(stereoInputTrim[0].load()),double(stereoInputTrim[1].load())));
+    if (!nestedEngine)
+      json_object_set_new(root, "foldUnpatchedB", json_boolean(foldUnpatchedB.load()));
     if (!nestedEngine && monoOutputPairs)
       json_object_set_new(root, "monoOutputPairs", json_integer(monoOutputPairs.load()));
     if (!nestedEngine) {
@@ -2899,6 +2913,7 @@ struct FM1 : Module {
 
   void restoreData(json_t* j, std::array<CorePtr,2>* prepared = nullptr,
                    std::array<std::unique_ptr<RfmPlayer>,2>* preparedHosts = nullptr, json_t* firstSlot = nullptr) {
+    if (!nestedEngine) foldUnpatchedB = !json_is_false(json_object_get(j, "foldUnpatchedB"));
     const auto pairModes = json_integer_value(json_object_get(j, "monoOutputPairs"));
     if (!nestedEngine) monoOutputPairs = pairModes >= 0 && pairModes <= 15 ? unsigned(pairModes) : 0;
     if (!nestedEngine) {
@@ -3336,6 +3351,12 @@ struct OutputJack : NamedPort {
     const int first=portId & ~1;
     auto* menu=createMenu();
     menu->addChild(createMenuLabel("Outputs "+std::to_string(first+1)+" / "+std::to_string(first+2)));
+    if (first < 4) {
+      menu->addChild(createMenuLabel("Default: 1/2 mixes A+B until 3/4 is patched"));
+      menu->addChild(createMenuLabel("Patch 1/2 for A and 3/4 for B to use separate FX"));
+      menu->addChild(createMenuItem("Keep A and B on separate stereo outs", "",
+        [host] { host->splitEngineOutputs(); }));
+    }
     menu->addChild(new OutputPairModeItem(host,first,false));
     menu->addChild(new OutputPairModeItem(host,first,true));
     menu->addChild(new StereoPanSlider(host,first));
@@ -5921,6 +5942,8 @@ struct FM1Widget : ModuleWidget {
       const auto file = asset::plugin(pluginInstance, "Firmwares/after-images-3.1.fwsc");
       host->focusedEngine()->load(FM1::rfmAfterName, FM1::readBytes(file));
     }));
+    menu->addChild(createMenuItem("Separate stereo outs: A → 1/2, B → 3/4", "",
+      [host] { host->splitEngineOutputs(); }));
     menu->addChild(createMenuItem("Routing matrix", "", [this, host] {
       host->slotChooser = false;
       screen->presetsOpen = screen->infoOpen = host->focusedEngine()->picking = false;
@@ -5956,9 +5979,11 @@ struct FM1Widget : ModuleWidget {
     }));
     menu->addChild(createSubmenuItem("Slot routing", "", [host](ui::Menu *sub) {
       auto* b = host->secondSlot.load();
-      if (b && b->firmwareLoaded)
-        sub->addChild(createMenuLabel(host->defaultOutputRouting(b)
-            ? "Pair 2 folds to pair 1 when unplugged" : "Custom outputs · pair 2 fold is off"));
+      sub->addChild(createCheckMenuItem("Mix unplugged B into A with default routing", "",
+        [host] { return host->foldUnpatchedB.load(); },
+        [host] { host->foldUnpatchedB = !host->foldUnpatchedB.load(); }));
+      if (b && b->firmwareLoaded && !host->defaultOutputRouting(b))
+        sub->addChild(createMenuLabel("Custom outputs · pair 2 fold is off"));
       for (int lane = 0; lane < 4; ++lane)
         sub->addChild(createSubmenuItem("Pitch/Gate " + std::to_string(lane + 1), "",
           [host, lane](ui::Menu *choices) {
