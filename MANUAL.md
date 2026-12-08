@@ -1,4 +1,4 @@
-# EFM Rack 2.1.86
+# EFM Rack 2.1.89
 
 On fresh loads, 41 engines use the direct host path and 59 use emulation. Twelve additional host engines are available for audition. Named preset recall and edited-patch restoration on these twelve are still under test.
 
@@ -11,6 +11,8 @@ Quit Rack, then place the **unopened** Apple silicon beta .vcvplugin file in the
 Press **A** to open the normal chooser. A fresh module lists 100 bundled engines. A lowercase **e** beside an engine means it uses chip emulation. An unmarked engine uses its host build. Saved hardware patches can retain emulation to preserve their sound. Click any engine to load it. Use **+ Folder** to add your own packages. The rack reads all .fwsc packages in that folder in one operation. Add another folder the same way to extend the collection. Save the patch. The saved patch embeds the engine bank and can reopen it if the original files move. The patch will grow by the size of the imported collection plus encoding overhead.
 
 With the engine picker open, click a name to switch. You can also turn knob 5 to highlight an engine and press it to load. Scroll long lists. Press A again to dismiss the picker. The active engine keeps playing as you browse. Switching starts the selected engine; its firmware's saved flash data is retained when you return. Use the firmware's Save command for edits you want retained. Patch cables and the external Audio module stay in place.
+
+In the two-slot overview, right-click either display and choose **Unload engine A** or **Unload engine B** to stop that engine. Click the empty display to choose another engine. Rack’s Undo restores the unloaded engine and its saved edits.
 
 ## Panel shortcuts
 

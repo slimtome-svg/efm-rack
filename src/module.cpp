@@ -1260,9 +1260,45 @@ struct FM1 : Module {
     return rfmWobble && (name == "FMini-1 Host Audition" || name == clipperHostName ||
         name == kickHostName || name == sidouHostName || isAppHost(name));
   }
+  // Caller holds guard. Preserve imported sounds and bank edits before leaving this engine.
+  bool rememberActiveEngine() {
+    auto previous = bankKey;
+    if (previous.empty() && core)
+      for (const auto &entry : bank)
+        if (entry.second.bytes == package) {
+          previous = entry.first;
+          break;
+        }
+    if (!previous.empty() && (core || rfmWobble)) {
+      auto& entry = bank[previous];
+      if (storesHostFlash()) {
+        try {
+          entry.hostFlash = rfmWobble->snapshotFlash();
+          if (isAppHost(name))
+            selectedNative = rfmWobble->call("rfm1_efm_current", {}, true);
+        } catch (const std::exception& error) {
+          WARN("Could not save host engine state: %s", error.what());
+          bankMessage = "Could not save: " + previous;
+          return false;
+        }
+        entry.flash.clear();
+      } else {
+        const uint8_t *data = nullptr;
+        const auto count = fm_snapshot(core, &data);
+        if (count)
+          entry.flash.assign(data, data + count);
+        else
+          entry.flash.clear();
+        entry.hostFlash.clear();
+      }
+      entry.hostPreset = name == sidouHostName || name == ghoulHostName || isAppHost(name) ? selectedNative : -1;
+      entry.midiChannel = channel.load();
+      entry.userPresetsReady = hasUserSoundBank() && !legacyUserPresetsPending;
+    }
+    return true;
+  }
   bool switchEngine(const std::string &key) {
     BankEntry target;
-    std::string previous;
     {
       std::lock_guard<std::mutex> lock(guard);
       auto it = bank.find(key);
@@ -1273,39 +1309,7 @@ struct FM1 : Module {
         return true;
       }
       target = it->second;
-      previous = bankKey;
-      if (previous.empty() && core)
-        for (const auto &entry : bank)
-          if (entry.second.bytes == package) {
-            previous = entry.first;
-            break;
-          }
-      if (!previous.empty() && (core || rfmWobble)) {
-        auto& entry = bank[previous];
-        if (storesHostFlash()) {
-          try {
-            entry.hostFlash = rfmWobble->snapshotFlash();
-            if (isAppHost(name))
-              selectedNative = rfmWobble->call("rfm1_efm_current", {}, true);
-          } catch (const std::exception& error) {
-            WARN("Could not save host engine state: %s", error.what());
-            bankMessage = "Could not save: " + previous;
-            return false;
-          }
-          entry.flash.clear();
-        } else {
-          const uint8_t *data = nullptr;
-          const auto count = fm_snapshot(core, &data);
-          if (count)
-            entry.flash.assign(data, data + count);
-          else
-            entry.flash.clear();
-          entry.hostFlash.clear();
-        }
-        entry.hostPreset = name == sidouHostName || name == ghoulHostName || isAppHost(name) ? selectedNative : -1;
-        entry.midiChannel = channel.load();
-        entry.userPresetsReady = hasUserSoundBank() && !legacyUserPresetsPending;
-      }
+      if (!rememberActiveEngine()) return false;
     }
     const auto* hostBuild = hostBuildFor(key, target);
     const auto label = hostBuild ? std::string(hostBuild) : key;
@@ -1734,6 +1738,26 @@ struct FM1 : Module {
     status = "Running";
     ++generation;
   }
+  bool clearEngine(bool remember = false) {
+    std::lock_guard<std::mutex> lock(guard);
+    if (remember && !rememberActiveEngine()) return false;
+    firmwareLoaded = false;
+    replaceCore(nullptr);
+    name.clear();
+    std::vector<uint8_t>().swap(package);
+    bankKey.clear();
+    nativeCatalog = nullptr;
+    catalog = nullptr;
+    shortcutProfile = nullptr;
+    shrub = localPresetCatalog = false;
+    nativeAudioInput = sloopLoaded = bubbaLoaded = usbMidiInput = false;
+    nativeMailbox = juno106 = dreams = false;
+    effectAccess = {};
+    status = "No firmware loaded";
+    picking = false;
+    events.clear();
+    return true;
+  }
   bool acceptsBaudBank() const {
     return core && nativeCatalog && nativeCatalog->fingerprint == experimental_browser::Baud;
   }
@@ -2076,7 +2100,7 @@ struct FM1 : Module {
     }
   }
   void event(int t, int id, int value = 0) {
-    if (!events.full())
+    if (firmwareLoaded && !events.full())
       events.push({t, id, value});
   }
   std::atomic<bool> noteHold{false};
@@ -2551,7 +2575,7 @@ struct FM1 : Module {
   }
   json_t *dataToJson() override { return saveState(true); }
 
-  json_t *saveState(bool shareFirmware, const std::map<std::string, BankEntry>* firstBank = nullptr) {
+  json_t *saveState(bool shareFirmware, const std::map<std::string, BankEntry>* firstBank = nullptr, bool activeEngineOnly = false) {
     std::map<std::string, BankEntry> savedBank;
     bool omittedFactory = restoreFactoryBrowser.load();
     std::vector<uint8_t> savedPackage, savedFlash, savedHostFlash;
@@ -2564,7 +2588,7 @@ struct FM1 : Module {
       std::lock_guard<std::mutex> lock(guard);
       for (unsigned i=0; i<savedMotion.size(); ++i)
         savedMotion[i] = motionTracks[i].timeline;
-      for (const auto& item : bank) {
+      if (!activeEngineOnly) for (const auto& item : bank) {
         const auto& entry = item.second;
         if (shareFirmware && entry.factoryBrowserEntry && item.first != bankKey &&
             entry.flash.empty() && entry.hostFlash.empty() && entry.hostPreset < 0 &&
@@ -2591,6 +2615,7 @@ struct FM1 : Module {
             savedSelection = rfmWobble->call("rfm1_efm_current", {}, true);
         } catch (const std::exception& error) {
           WARN("Could not save host engine state: %s", error.what());
+          if (activeEngineOnly) return nullptr;
         }
       } else if (core) {
         const uint8_t *data = nullptr;
@@ -2724,7 +2749,7 @@ struct FM1 : Module {
         json_array_append_new(lanes, json_integer(route.load()));
       json_object_set_new(root, "pitchGate", lanes);
     }
-    if (auto *other = secondSlot.load()) {
+    if (auto *other = activeEngineOnly ? nullptr : secondSlot.load()) {
       auto *slots = json_object();
       json_object_set_new(slots, "b", other->saveState(shareFirmware, shareFirmware ? &savedBank : nullptr));
       auto *lanes = json_array();
@@ -3003,21 +3028,8 @@ struct FM1 : Module {
       load(label, {}, {}, false, hostFlash);
     } else if (prepared && !pkg.empty()) {
       installCore(val("name"), string::fromBase64(pkg), std::move((*prepared)[nestedEngine ? 1 : 0]), migratePresets && !val("flash").empty(), string::fromBase64(val("flash")), hostFlash);
-    } else if (prepared) {
-      std::lock_guard<std::mutex> lock(guard);
-      firmwareLoaded = false;
-      replaceCore(nullptr);
-      name.clear();
-      package.clear();
-      bankKey.clear();
-      nativeCatalog = nullptr;
-      catalog = nullptr;
-      shortcutProfile = nullptr;
-      shrub = localPresetCatalog = false;
-      nativeAudioInput = sloopLoaded = bubbaLoaded = usbMidiInput = false;
-      nativeMailbox = juno106 = dreams = false;
-      effectAccess = {};
-      status = "No firmware loaded";
+    } else if (prepared || (pkg.empty() && label.empty() && json_is_string(json_object_get(j,"package")))) {
+      clearEngine();
     } else if (!pkg.empty() && pkg.size() < 45 * 1024 * 1024) {
       load(val("name"), string::fromBase64(pkg), string::fromBase64(val("flash")), migratePresets, hostFlash);
     }
@@ -3130,11 +3142,14 @@ struct FM1 : Module {
         editorSlot = json_integer_value(json_object_get(slots, "editor")) == 1 ? 1 : 0;
       }
     }
+    restoreEngineEdits(j, val("userPresetName"));
+  }
+  void restoreEngineEdits(json_t* j, const std::string& presetName) {
     if (auto* user = json_object_get(j, "userSoundSelection"); json_is_integer(user)) {
       std::lock_guard<std::mutex> lock(guard);
       const auto index = json_integer_value(user);
       if (index >= 0 && index < 128)
-        requestUserSound(UserSoundJob::Load,int(index),val("userPresetName"));
+        requestUserSound(UserSoundJob::Load,int(index),presetName);
     } else if (auto *selection = json_object_get(j, "panelSelection")) {
       auto *id = json_array_get(selection, 0);
       auto *kind = json_array_get(selection, 1);
@@ -3813,6 +3828,37 @@ static void appendModulationMenu(ui::Menu* menu, FM1* host) {
   }
 }
 
+struct UnloadEngineAction : history::ModuleAction {
+  int slot;
+  json_t* state;
+  UnloadEngineAction(FM1& host, int index, FM1& engine) : slot(index), state(engine.saveState(true, nullptr, true)) {
+    moduleId = host.id;
+    name = slot ? "unload engine B" : "unload engine A";
+  }
+  ~UnloadEngineAction() override { json_decref(state); }
+  FM1* target() const {
+    auto* host = dynamic_cast<FM1*>(APP->engine->getModule(moduleId));
+    return host && slot ? host->secondSlot.load() : host;
+  }
+  void undo() override {
+    auto* engine = target();
+    if (!engine) return;
+    auto field = [&](const char* key) -> std::string {
+      const char* value = json_string_value(json_object_get(state,key));
+      return value ? value : "";
+    };
+    if (engine->load(field("name"), string::fromBase64(field("package")), string::fromBase64(field("flash")),
+                     !json_is_true(json_object_get(state,"userPresetLibraryReady")), FM1::readHostFlash(json_object_get(state,"hostFlash")))) {
+      {
+        std::lock_guard<std::mutex> lock(engine->guard);
+        engine->bankKey = field("bankKey");
+      }
+      engine->restoreEngineEdits(state, field("userPresetName"));
+    }
+  }
+  void redo() override { if (auto* engine = target()) engine->clearEngine(true); }
+};
+
 struct Screen : widget::OpaqueWidget {
   FM1 *m = nullptr;
   FM1 *slotHost = nullptr;
@@ -3823,6 +3869,7 @@ struct Screen : widget::OpaqueWidget {
   std::array<std::string,2> overviewNames{{"Empty","Empty"}};
   steady_clock::time_point overviewUpdate;
   std::shared_ptr<window::Font> overviewCaptionFont;
+  std::shared_ptr<window::Image> browserDisplay;
   int overviewDrag = -1;
   steady_clock::time_point mixPressed, mixStarted;
   float mixPressTravel = 0.f;
@@ -3873,6 +3920,7 @@ struct Screen : widget::OpaqueWidget {
     image = -1;
     overviewImages.fill(-1);
     overviewCaptionFont.reset();
+    browserDisplay.reset();
     context = nullptr;
     update = {};
     overviewUpdate = {};
@@ -5389,7 +5437,7 @@ struct Screen : widget::OpaqueWidget {
           else nvgUpdateImage(vg,preview,pixels.data());
         }
       } else if (!engine || !engine->firmwareLoaded) {
-        overviewNames[slot]="Empty";
+        overviewNames[slot]="Empty slot - click to load";
         if (preview>=0) {
           nvgDeleteImage(vg,preview);
           preview=-1;
@@ -5670,6 +5718,16 @@ struct Screen : widget::OpaqueWidget {
   }
   void draw(const DrawArgs &d) override {
     auto *vg = d.vg;
+    if (!m && pluginInstance) {
+      if (!browserDisplay) browserDisplay = APP->window->loadImage(asset::plugin(pluginInstance, "res/browser-display.png"));
+      if (browserDisplay) {
+        nvgBeginPath(vg);
+        nvgRect(vg, 0, 0, box.size.x, box.size.y);
+        nvgFillPaint(vg, nvgImagePattern(vg, 0, 0, box.size.x, box.size.y, 0, browserDisplay->handle, 1));
+        nvgFill(vg);
+        return;
+      }
+    }
     if (slotHost && slotHost->slotChooser) {
       drawOverview(vg);
       return;
@@ -5738,8 +5796,24 @@ void Screen::onButton(const ButtonEvent &e) {
     const Vec at = overviewCoordinates(e.pos);
     overviewDrag = -1;
     for (int slot = 0; slot < 2; ++slot) {
-      if (e.button == GLFW_MOUSE_BUTTON_LEFT && overviewScreen(slot).contains(at)) {
+      if (!overviewScreen(slot).contains(at)) continue;
+      auto* engine = slot ? slotHost->secondSlot.load() : slotHost;
+      if (e.button == GLFW_MOUSE_BUTTON_RIGHT) {
+        createMenu()->addChild(createMenuItem(slot ? "Unload engine B" : "Unload engine A", "", [host=slotHost, slot, engine] {
+          if (!engine || !engine->firmwareLoaded) return;
+          auto* action = new UnloadEngineAction(*host, slot, *engine);
+          if (!action->state || !engine->clearEngine(true)) { delete action; return; }
+          APP->history->push(action);
+        }, !engine || !engine->firmwareLoaded));
+        e.consume(this);
+        return;
+      }
+      if (e.button == GLFW_MOUSE_BUTTON_LEFT) {
         slotHost->enterSlot(slot);
+        if (!slotHost->focusedEngine()->firmwareLoaded) {
+          step();
+          if (!m->picking) toggle();
+        }
         e.consume(this);
         return;
       }
