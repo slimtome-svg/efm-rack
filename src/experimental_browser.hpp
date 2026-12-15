@@ -5,11 +5,14 @@
 
 namespace experimental_browser {
 enum Fingerprint : uint32_t {
+  Frodhes = 3333792226u,
+  Niagara = 1159497871u,
+  Monodrone = 1884048116u,
   April = 3541022952u, Baud = 1289246039u, Choral = 1200866802u,
   Ghoul = 2890899263u, Jangada = 2483102952u, Sloop = 3693755363u,
   Zp12 = 1596357153u,
 };
-enum Action { Sound = 4, Project, Kit, Loop, Pad, Program, Sample };
+enum Action { Sound = 4, Project, Kit, Loop, Pad, Program, Sample, SceneRecall };
 constexpr uint8_t ValueZero = 64; // Editor protocol adds 8192 before splitting a signed value.
 constexpr uint8_t SloopKit = 62;
 constexpr uint8_t SloopDrumChannel = 24;

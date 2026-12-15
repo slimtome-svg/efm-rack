@@ -1088,8 +1088,70 @@ struct FM1 : Module {
   }
   const fm_catalog::Bank *catalog = nullptr;
   int requestedSlot = -1, quietSlices = 0;
+  // Drive the firmware's own scene shortcut. Count rendered frames between
+  // edges so host-block size and emulation speed do not affect debounce.
+  int sceneKey = -1, sceneStage = 0, sceneWaitFrames = 0;
+  void advanceSceneRecall(int frames) {
+    if (!nativeCatalog || frames <= 0) return;
+    const bool niagara = nativeCatalog->fingerprint == experimental_browser::Niagara;
+    if (!niagara && nativeCatalog->fingerprint != experimental_browser::Monodrone) return;
+    sceneWaitFrames -= std::min(frames, sceneWaitFrames);
+    if (sceneWaitFrames) return;
+    constexpr int whiteKeys[] = {0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
+    auto select = [&](bool down) {
+      if (rfmWobble) rfmWobble->button(3, down);
+      else fm_key(core, 3, down);
+    };
+    auto white = [&](int index, bool down) {
+      const int key = whiteKeys[index];
+      if (rfmWobble) {
+        const int address = rfmWobble->panel + rfmWobble->layout[1];
+        const int mask = 1 << key;
+        const int keys = rfmWobble->get(address);
+        rfmWobble->set(address, down ? keys | mask : keys & ~mask);
+      } else fm_key(core, 14 + key, down);
+    };
+    if (sceneStage == 0) {
+      if (requestedSlot < 0 || requestedSlot >= (niagara ? 64 : 16)) return;
+      sceneKey = requestedSlot;
+      requestedSlot = -1;
+    }
+    const int bankKey = sceneKey < 16 ? 14 + sceneKey / 8 : 8 + (sceneKey - 16) / 8;
+    if (niagara) {
+      switch (sceneStage) {
+      case 0: select(true); break;
+      case 1: white(bankKey, true); break;
+      case 2: white(bankKey, false); break;
+      case 3: select(false); break;
+      case 4: white(sceneKey % 8, true); break;
+      case 5: white(sceneKey % 8, false); break;
+      }
+      sceneStage = (sceneStage + 1) % 6;
+    } else {
+      // HOME exits FX key mode. The first white key also latches ROTATE on
+      // this release, so approach scene one from two using the PRESETS dial.
+      const int key = std::max(sceneKey, 1);
+      switch (sceneStage) {
+      case 0: fm_key(core, 8, true); break;
+      case 1: fm_key(core, 8, false); break;
+      case 2: select(true); break;
+      case 3: white(key, true); break;
+      case 4: white(key, false); break;
+      case 5: select(false); break;
+      case 6: fm_enc(core, 6, -1); break;
+      }
+      sceneStage = (sceneStage + 1) % (sceneKey ? 6 : 7);
+    }
+    if (!sceneStage) {
+      selectedNative = sceneKey;
+      selectedExperimentalAction = experimental_browser::SceneRecall;
+    }
+    sceneWaitFrames = 4800;
+  }
   std::string bankMessage;
   void advancePreset() {
+    if (nativeCatalog && nativeCatalog->fingerprint == experimental_browser::Monodrone) return;
+    if (nativeCatalog && nativeCatalog->fingerprint == experimental_browser::Niagara) return;
     if (bubbaRecall >= 0 && fm_bubba_mailbox_idle(core)) {
       const int active = fm_native_factory_slot(core);
       if (active == bubbaRecall) {
@@ -1635,7 +1697,8 @@ struct FM1 : Module {
       }
     }
     const auto* factoryBank = hostWobble ? nullptr : fm_catalog::identify(bytes);
-    const auto* nativeProfile = hostWobble && label != "FMini-1 Host Audition" && label != clipperHostName && label != afterHostName && label != kickHostName &&
+    const bool niagaraHost = expansion && !std::strcmp(expansion->key, "niagara-0.3.1");
+    const auto* nativeProfile = !niagaraHost && hostWobble && label != "FMini-1 Host Audition" && label != clipperHostName && label != afterHostName && label != kickHostName &&
         label != sidouHostName && label != ghoulHostName && !isAppHost(label)
         ? nullptr : native_browser::identify(bytes);
     const char* host = factoryBank ? factoryBank->hostFile : hostProfile(nativeProfile);
@@ -1731,6 +1794,9 @@ struct FM1 : Module {
     experimentalCommand = {};
     experimentalMessage = "";
     padNote = -1;
+    sceneStage = 0;
+    // Let the touch scanner calibrate after boot before a patch-restored recall.
+    sceneWaitFrames = 96000;
     longPanelKeys = 0; panelKeys = 0;
     requestedSlot = -1;
     program = -1;
@@ -2002,6 +2068,7 @@ struct FM1 : Module {
             }
             if (name == ghoulHostName)
               advanceGhoulHostSelection();
+            advanceSceneRecall(128);
             rfmWobble->block();
             for (int i=0;i<128 && !audio.full();i++) {
               const auto frame = rfmWobble->sample(i);
@@ -2047,6 +2114,7 @@ struct FM1 : Module {
           if (!dreams)
             advancePreset();
           int count = fm_step(core, &p);
+          advanceSceneRecall(count);
           advanceMotion(count);
           // Mutable Dreams answers Rack's scene query in fm_step().
           // Read its acknowledgement before fm_tx discards editor SysEx.
@@ -3174,7 +3242,7 @@ struct FM1 : Module {
   }
   void restorePanelSelection(int slot, int action) {
     std::lock_guard<std::mutex> lock(guard);
-    if (!core || slot < 0) return;
+    if ((!core && !rfmWobble) || slot < 0) return;
     invalidateMotionTarget();
     selectedUserSound = -1;
     if (nativeCatalog && nativeCatalog->fingerprint == 1958800293u) return;
@@ -3203,6 +3271,10 @@ struct FM1 : Module {
           return;
         }
         if (action != item.action) continue;
+        if (action == experimental_browser::SceneRecall) {
+          requestedSlot = slot;
+          return;
+        }
         using namespace experimental_browser;
         if (action == Program || action == Sound || action == Sample || action == Kit) {
           experimentalSelection = {action, slot, 0};
@@ -4468,12 +4540,15 @@ struct Screen : widget::OpaqueWidget {
   int groupOffset = 0;
   void chooseNative(const native_browser::Item &item) {
     std::lock_guard<std::mutex> lock(m->guard);
-    if (!m->core || !native || native != m->nativeCatalog || observed != m->generation.load()) return;
+    if ((!m->core && !m->rfmWobble) || !native || native != m->nativeCatalog || observed != m->generation.load()) return;
 
     slotHint.clear();
     m->invalidateMotionTarget();
     m->selectedUserSound = -1;
     switch (item.action) {
+    case experimental_browser::SceneRecall:
+      m->requestedSlot = item.id;
+      break;
     case 3: {
       if (native->fingerprint == 1958800293u) {
         slotHint = "Close list. B: Layer Sound. Knob 1: engine.";
@@ -4759,7 +4834,7 @@ struct Screen : widget::OpaqueWidget {
         lastRequested = readActivePreset ? fm_native_factory_slot(m->core) : m->selectedNative;
         if (lastRequested < 0 && !readActivePreset && !m->dreams && native->fingerprint != 1335198298u)
           lastRequested = native_browser::slot(*native, m->lcd.data());
-        nativeBusy = m->requestedSlot >= 0 || m->bubbaRecall >= 0 || m->experimentalSelection.type ||
+        nativeBusy = m->sceneStage != 0 || m->requestedSlot >= 0 || m->bubbaRecall >= 0 || m->experimentalSelection.type ||
                      (m->dreamAwait >= 0 && !m->dreamConfirm);
         lastExperimentalAction = m->selectedExperimentalAction;
         experimentalHint = m->dreamConfirm ? "Confirm on SEL" : m->experimentalMessage;
