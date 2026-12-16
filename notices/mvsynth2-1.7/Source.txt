@@ -1,0 +1,6 @@
+M-Vsynth2 1.7 by Kris (bk40-home)
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/bk40-home/M-Vsynth2/tree/v1.7
+Release: https://github.com/bk40-home/M-Vsynth2/releases/tag/v1.7
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 1cad51b79b87528e4325d944e8b8d155cd3133c122d83717bf7d969e5a6b8b0e

@@ -1,0 +1,6 @@
+SwitchBlade 2.0 2.0 by Ollie Nicklin
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/OllieNicklinUK/switchblade/tree/v2.0
+Release: https://github.com/OllieNicklinUK/switchblade/releases/tag/v2.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: ac019cb5b67ba4ef3f5bf9e25854be1c18c8b82fc765256901e01805460edd91

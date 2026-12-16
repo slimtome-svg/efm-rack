@@ -1,0 +1,6 @@
+DRⓄNE 1.1 by PHRAGMENTS
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/MatejGyarfas/drone-fm1/tree/v1.1
+Release: https://github.com/MatejGyarfas/drone-fm1/releases/tag/v1.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 3eca9096c0ef9342fd2a9dcf9fed6cb587cd1da38499c52870384841a094c51e

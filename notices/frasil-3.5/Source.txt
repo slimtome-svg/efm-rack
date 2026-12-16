@@ -1,0 +1,6 @@
+FRASIL 3.5 by Styves Goupil
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/styvesgoupil/frasil/tree/v3.5
+Release: https://github.com/styvesgoupil/frasil/releases/tag/v3.5
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 957e9ee83e6293a7b2f85809350ab625db9e69e7602c0eb921c5436a18f05703

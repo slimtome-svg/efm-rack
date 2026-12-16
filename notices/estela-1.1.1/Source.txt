@@ -1,0 +1,6 @@
+ESTELA 1.1.1 by Carlos Lopez-Paez (based on AMB-1 by Charles Vestal)
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/carloslpf/estela/tree/v1.1.1
+Release: https://github.com/carloslpf/estela/releases/tag/v1.1.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: dac9403a1c9275fcb6bcbeab3f03232b03254a8d8bca2d7a6a54c8b204f3c575

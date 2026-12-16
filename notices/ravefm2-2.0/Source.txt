@@ -1,0 +1,6 @@
+RAVE FM 2 2.0 by Maxime
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/MorrisKraken/ravefm2/tree/v2.0
+Release: https://github.com/MorrisKraken/ravefm2/releases/tag/v2.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: b43f7b4bdcae43d4eb9fc51f3870c2d7b32f3db642012384bcffb796020e38e8

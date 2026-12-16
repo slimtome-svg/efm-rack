@@ -1,0 +1,6 @@
+PULSAR 1.8.2-pz3 by Polaris Sound Lab
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/drophlex/pulsar-fm1/tree/v1.8.2-pz3
+Release: https://github.com/drophlex/pulsar-fm1/releases/tag/v1.8.2-pz3
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 863c2ad4e697d0a1a569ef1253e52ab950a9a15d08091fb97ccd07e0bbbfb45f

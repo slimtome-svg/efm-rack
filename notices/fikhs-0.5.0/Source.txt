@@ -1,0 +1,6 @@
+FIKH-S 0.5.0 by swtdr34mz
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/swtdr34mz-afk/FIKH-S/tree/v0.5.0
+Release: https://github.com/swtdr34mz-afk/FIKH-S/releases/tag/v0.5.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 525c6f02e9e22bc89e1fc1a1f6aafea6d7f0bb4979da97745b902fcf65fc8181

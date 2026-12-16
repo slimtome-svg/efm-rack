@@ -1,0 +1,6 @@
+NYMA 2.3 by Tentacle
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/Tentacletunes/nyma/tree/v2.3
+Release: https://github.com/Tentacletunes/nyma/releases/tag/v2.3
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 2913c0b4ee653f4440485e901c2aa9d447be8599627c1135ff4b6d36de0e5daf

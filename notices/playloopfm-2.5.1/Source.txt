@@ -1,0 +1,6 @@
+PlayLoop FM 2.5.1 by Perplex On
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/PerplexOn/playloop-fm/tree/v2.5.1
+Release: https://github.com/PerplexOn/playloop-fm/releases/tag/v2.5.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 07918d32d5d798339fae0c1cec84a306662eacab192d237d0df9c6ff8d2860e9

@@ -1,0 +1,6 @@
+fm1-dock 1.1.3 by Joakim Eriksson
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/joakimeriksson/fm1-dock/tree/v1.1.3
+Release: https://github.com/joakimeriksson/fm1-dock/releases/tag/v1.1.3
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: d00426dad839341125980bac80f853d580b6e376c2bb1ce5232652511bd89ab2

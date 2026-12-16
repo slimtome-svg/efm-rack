@@ -1,0 +1,6 @@
+DWGS-8000 1.1.1 by Conte Audio Lab
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/fredconte-code/dwgs-8000/tree/v1.1.1
+Release: https://github.com/fredconte-code/dwgs-8000/releases/tag/v1.1.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: b5c20fe2e681c3c81101cdf2679eb5d63ecf1a7111f8d74755be39fc3669dcf7

@@ -1,0 +1,6 @@
+Caravel 2.2.0 by BonszaiMusic
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/bonszaimusic/caravel/tree/v2.2.0
+Release: https://github.com/bonszaimusic/caravel/releases/tag/v2.2.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: d87a1001523654f388cd6ad255d49c7672b69e8f31dd19930cad1c22f7d9cfbb

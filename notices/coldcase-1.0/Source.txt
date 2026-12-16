@@ -1,0 +1,6 @@
+COLD CASE 1.0 by saulofilho
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/saulofilho/cold-case-fm1/tree/v1.0
+Release: https://github.com/saulofilho/cold-case-fm1/releases/tag/v1.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 0b4b2579b293769a037f07a1e26faa7cd4aeb48fa50987eb57b6aae59f1e73af

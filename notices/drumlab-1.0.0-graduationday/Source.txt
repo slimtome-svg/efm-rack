@@ -1,0 +1,6 @@
+Drumlab 1.0.0-graduationday by pbarilla
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/pbarilla/drumlab/tree/v1.0.0-graduationday
+Release: https://github.com/pbarilla/drumlab/releases/tag/v1.0.0-graduationday
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 5f560f3a24515e9093ee541ad86ef012fb42c7959a623cdc4e0367a689ddc5be

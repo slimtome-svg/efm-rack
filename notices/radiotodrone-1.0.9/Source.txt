@@ -1,0 +1,6 @@
+Radio To Drone 1.0.9 by Matias Brunacci
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/MatiasBrunacci/radio-to-drone/tree/v1.0.9
+Release: https://github.com/MatiasBrunacci/radio-to-drone/releases/tag/v1.0.9
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 159fef83d0b23038948ba180e847180cb374adac72aa58826b15c30702d3df80

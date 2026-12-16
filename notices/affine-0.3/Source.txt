@@ -1,0 +1,6 @@
+AFFINE 0.3 by Sequencist
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/InigoHernandez/affine/tree/v0.3
+Release: https://github.com/InigoHernandez/affine/releases/tag/v0.3
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 5337d76b77960e2cf5e43829c41d4c6a05d80bc018c1584a274f8f56845c913e

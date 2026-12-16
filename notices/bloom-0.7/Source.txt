@@ -1,0 +1,6 @@
+BLOOM 0.7 by Alex Trzyna
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/alextrzyna/fm1-bloom/tree/v0.7
+Release: https://github.com/alextrzyna/fm1-bloom/releases/tag/v0.7
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 25771f0ecb6b8ce291101ac48702292a09b7fb45511df8b7089bfb52e8db54bd

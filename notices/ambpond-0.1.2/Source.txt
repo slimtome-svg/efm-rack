@@ -1,0 +1,6 @@
+amb-pond 0.1.2 by superxor
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/superxor/amb-pond/tree/v0.1.2
+Release: https://github.com/superxor/amb-pond/releases/tag/v0.1.2
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: fb994f2903b7a26d0fff27fb7261c71654f3cc7a1812b7e040f155bd99bbffdc

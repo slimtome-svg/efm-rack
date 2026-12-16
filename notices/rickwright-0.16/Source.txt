@@ -1,0 +1,6 @@
+Rick Wright 0.16 by Arctecto
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/rodrigoalbanovfx/rick-wright/tree/v0.16
+Release: https://github.com/rodrigoalbanovfx/rick-wright/releases/tag/v0.16
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 5b5ef0be13b184fb7d8d731e8bc0e8ecd8b5a077ead7ab5e66850e737d761d43

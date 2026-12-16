@@ -1,0 +1,6 @@
+Rainbow Mode 1.1.5-rb12 by joshbartlettband-web
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/joshbartlettband-web/felucca-rainbow/tree/main
+Release: https://joshbartlettband-web.github.io/felucca-rainbow/
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 0491aab13eb5241bb9b987690230c16c0ba7f9a86316f33ba42fe0d6e9dcc701

@@ -1,0 +1,6 @@
+Dark Funk Durcal Synt 1.8.2-dfd12 by Polaris Sound Lab
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/drophlex/dark-funk-durcal-synt-fm1/tree/v1.8.2-dfd12
+Release: https://github.com/drophlex/dark-funk-durcal-synt-fm1/releases/tag/v1.8.2-dfd12
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 854825246147015c5c47867e43344887b650865dd7561f9b80b2791310681876

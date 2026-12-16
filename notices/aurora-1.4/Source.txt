@@ -1,0 +1,6 @@
+Aurora 1.4 by Andrew D'Amelio
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/andrewdamelio/aurora-fm1/tree/v1.4
+Release: https://github.com/andrewdamelio/aurora-fm1/releases/tag/v1.4
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 48be8611ad200577314f2a705bb99f1184ff7d22e0f22fe9bdab331f2f7a90a4

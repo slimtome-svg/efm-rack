@@ -1,0 +1,6 @@
+STRANGER SYNTH 0.10.1 by swtdr34mz
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/swtdr34mz-afk/STRANGER_SYNTH/tree/v0.10.1
+Release: https://github.com/swtdr34mz-afk/STRANGER_SYNTH/releases/tag/v0.10.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: f3f88e94ac92d30f2fd1f2afe24e1cfa0949d0c858ee36539d99478d54ff5c1a

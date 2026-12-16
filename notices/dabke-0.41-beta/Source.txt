@@ -1,0 +1,6 @@
+DABKE 0.41-beta by STUDIOMORPHIK
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/wissamsader/dabke/tree/v0.41-beta
+Release: https://github.com/wissamsader/dabke/releases/tag/v0.41-beta
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 6834a855f4fc0c2a0375e8e6aedd81820b2cf00dc9837665bcf2f290c48d8ca5

@@ -1,0 +1,6 @@
+DUBPLATE 0.9.3 by KyleWerle
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/KyleWerle/DUBPLATE/tree/v0.9.3
+Release: https://github.com/KyleWerle/DUBPLATE/releases/tag/v0.9.3
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 0a2a2b6269da8cf63ddd61ed4acd8c804d5eca06cce7b9ed1f9f69c35059be27

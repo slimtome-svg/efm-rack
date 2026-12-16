@@ -1,0 +1,6 @@
+RhinoTiger 1.3 by hacha
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/hacha/rhinotiger/tree/v1.3
+Release: https://github.com/hacha/rhinotiger/releases/tag/v1.3
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 413e572cefe8be1ca7c84b423bfbc45b4ade820aaf8f86d414d3d5ab7d38c282

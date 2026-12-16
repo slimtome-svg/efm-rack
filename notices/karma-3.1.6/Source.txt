@@ -1,0 +1,6 @@
+KARMA 3.1.6 by Ariel Muchnik
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/eatyourgreensstudio-dotcom/karma-fm1/tree/v3.1.6
+Release: https://github.com/eatyourgreensstudio-dotcom/karma-fm1/releases/tag/v3.1.6
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: e9620b28b2d29f816036dbf40f824b9339da6b68ab0a0cead8c65135152c41e1

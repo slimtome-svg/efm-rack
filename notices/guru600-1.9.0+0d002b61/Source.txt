@@ -1,0 +1,6 @@
+Guru-600 1.9.0 by Marc Massé
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/MarcGoudy/guru-600/tree/v1.9.0
+Release: https://github.com/MarcGoudy/guru-600/releases/tag/v1.9.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 0d002b618d0fc19c88e2d3e121ed1b1171907d49b1b3c0a49c6c0583dcbac217

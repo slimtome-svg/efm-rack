@@ -1,0 +1,6 @@
+Monodrone 1.5 by Michael Monoeater
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/monoeater/FM-1_Monodrone/tree/v1.5
+Release: https://github.com/monoeater/FM-1_Monodrone/releases/tag/v1.5
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 96e2d8808030494aa81ba533bb2a61c72898b1b817580331bd4e05953240b99c

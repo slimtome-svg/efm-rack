@@ -1,0 +1,6 @@
+SoundPlant 2.3.0 by daemon-summoner
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/daemon-summoner/fm1-soundplant/tree/v2.3.0
+Release: https://github.com/daemon-summoner/fm1-soundplant/releases/tag/v2.3.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 1f104a88cbada4d06391bb3754ef3c0f254121e6355034bf607cc95136858943

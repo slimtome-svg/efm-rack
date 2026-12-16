@@ -1,0 +1,6 @@
+Amenity 2.1.1 by Presethead
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/ejtb76/amenity/tree/v2.1.1
+Release: https://github.com/ejtb76/amenity/releases/tag/v2.1.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 698cdcf3748190c93d4420f9492eb74d705c90233d69dd2e241dcefc971cb62b

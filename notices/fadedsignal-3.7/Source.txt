@@ -1,0 +1,6 @@
+Faded Signal 3.7 by A.V. (AveyCole)
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/aveycole/faded-signal-fm1/tree/v3.7
+Release: https://github.com/aveycole/faded-signal-fm1/releases/tag/v3.7
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 150a94765ebbc082369e7f6819ceb17e38189f1d0ed887f8eb575bdc6f14bd64

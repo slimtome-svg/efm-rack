@@ -1,0 +1,6 @@
+Fart Machine One 1.1.0 by adamcharleswilsonmusic-code
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/adamcharleswilsonmusic-code/Fart-Machine-One/tree/V1.1.0
+Release: https://github.com/adamcharleswilsonmusic-code/Fart-Machine-One/releases/tag/V1.1.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: b9e380061ddc086d5c45cfa4d4e583249a9bfb45869e1fcd6fdaf5249c7ee7e2

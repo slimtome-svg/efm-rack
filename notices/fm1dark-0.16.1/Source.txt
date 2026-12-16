@@ -1,0 +1,6 @@
+FM1 Dark 0.16.1 by cindulasai
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/cindulasai/fm1-dark/tree/v0.16.1
+Release: https://github.com/cindulasai/fm1-dark/releases/tag/v0.16.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 1e49b6e4991f60da37457af6e8f8142d06c40d134b6f8f3302ab5d8bc4ac6f7c

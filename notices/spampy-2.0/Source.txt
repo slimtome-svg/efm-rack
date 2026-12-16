@@ -1,0 +1,6 @@
+SPAMPY 2.0 by Spampy-Droid
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/Spampy-Droid/SPAMPY-0.0-r949/tree/v2.0
+Release: https://github.com/Spampy-Droid/SPAMPY-0.0-r949/releases/tag/v2.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 8a3ffcd65934e89c0c29d32f3a39a1b4f5c6336c93ac1140234a498e81a36dac

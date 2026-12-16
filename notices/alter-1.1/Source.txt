@@ -1,0 +1,6 @@
+ALTER 1.1 by Forban5929
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/Forban5929/Alter-FM1/tree/v1.1
+Release: https://github.com/Forban5929/Alter-FM1/releases/tag/v1.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 169d2aed1febc63294d8db6c25595ff277307d5ae407cadefa42ab81d63b1de3

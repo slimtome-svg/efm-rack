@@ -1,0 +1,6 @@
+ABYSS 1.4 by Tentacle
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/Tentacletunes/abyss/tree/v1.4
+Release: https://github.com/Tentacletunes/abyss/releases/tag/v1.4
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: fd31ece289b12f30c5240b9b8989c2f666f79a0b977f69432572f4086ca35cb5

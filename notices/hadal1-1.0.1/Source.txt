@@ -1,0 +1,6 @@
+HADAL-1 1.0.1 by Polystellarflow
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/sparky480v/hadal-1/tree/v1.0.1
+Release: https://github.com/sparky480v/hadal-1/releases/tag/v1.0.1
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 579917ffb03b5b757e33daccb51300f1b9f122c9a56fae7e834e5cfc1d2751d4

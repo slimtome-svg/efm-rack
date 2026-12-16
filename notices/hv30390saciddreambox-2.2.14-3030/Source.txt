@@ -1,0 +1,6 @@
+HV-303 90s Acid Dream Box 2.2.14-3030 by Hanz Volt
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/HanzVolt/HV-303/tree/v2.2.14-3030
+Release: https://github.com/HanzVolt/HV-303/releases/tag/v2.2.14-3030
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 1f69c5cd0a454ab1828c93c0de956447c2c538d6f466b7c3b23160c188c715c4

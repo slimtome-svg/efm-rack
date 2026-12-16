@@ -1,0 +1,6 @@
+sloop-DUB 1.8 by altessproduction
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/altessproduction/sloop-dub-fm1/tree/v1.8
+Release: https://github.com/altessproduction/sloop-dub-fm1/releases/tag/v1.8
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 16ce4bcd96ee47685f59748926dfeba21812de5943937e0dbf19c2fdf9944d4c

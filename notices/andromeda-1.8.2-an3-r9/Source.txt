@@ -1,0 +1,6 @@
+ANDROMEDA 1.8.2-an3-r9 by Polaris Sound Lab
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/drophlex/ANDROMEDAFM1/tree/v1.8.2-an3-r9
+Release: https://github.com/drophlex/ANDROMEDAFM1/releases/tag/v1.8.2-an3-r9
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 1f801df7ffa56f4a1166b8251f522bbb5e8727287865b02b1e3f275d3fc83580

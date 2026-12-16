@@ -1,0 +1,6 @@
+NEON 0.2 by Neon Summers
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/LotionOnTheSkin/NEON/tree/v0.2
+Release: https://github.com/LotionOnTheSkin/NEON/releases/tag/v0.2
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: a30381a604742f4404e492cdd657dc0e84b5ab70911e1fbe209e2869280b40f1

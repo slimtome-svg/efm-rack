@@ -1,0 +1,6 @@
+ZENITH-1 1.0 by Polystellarflow
+License per Firmware Hub: MPL-2.0
+Developer: https://github.com/sparky480v/zenith-1/tree/v1.0
+Release: https://github.com/sparky480v/zenith-1/releases/tag/v1.0
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 1b2c43d6f5d9959ec7e7092261fb60c01bbb5fb3e837ed7629dc7e903212fce9

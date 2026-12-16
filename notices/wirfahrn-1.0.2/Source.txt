@@ -1,0 +1,6 @@
+Wirfahrn 1.0.2 by alb:bis
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/alb-bis/Wirfahrn/tree/v1.0.2
+Release: https://github.com/alb-bis/Wirfahrn/releases/tag/v1.0.2
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 17d6b811bc2c5004838fe513b3f4592964d462d5c3d84818855ee265fc7c7ece

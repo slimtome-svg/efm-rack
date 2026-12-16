@@ -1,0 +1,6 @@
+CUMBIA 1.0.5 by Alan Daf
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/alandaf-lab/cumbia-fm1/tree/v1.0.5
+Release: https://github.com/alandaf-lab/cumbia-fm1/releases/tag/v1.0.5
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: bde5be914d4d42c6997e1401cb2fa4081d9087d6d2d7c70cd156855e207973cf

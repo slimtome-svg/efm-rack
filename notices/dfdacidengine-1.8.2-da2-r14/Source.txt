@@ -1,0 +1,6 @@
+DFD ACID ENGINE 1.8.2-da2-r14 by Polaris Sound Lab
+License per Firmware Hub: GPL-3.0
+Developer: https://github.com/drophlex/DFD-ACID-ENGINE/tree/v1.8.2-da2-r14
+Release: https://github.com/drophlex/DFD-ACID-ENGINE/releases/tag/v1.8.2-da2-r14
+Catalog: https://thefirmwarehub.com/
+Firmware SHA-256: 64bac5edfb1bdaa340d68b588f9d21d16033ec571f09e1d167bb58cb65ec9027
