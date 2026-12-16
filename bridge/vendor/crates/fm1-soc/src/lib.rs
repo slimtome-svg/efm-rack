@@ -388,6 +388,10 @@ pub struct Soc {
     pub flaky_core1: Option<flaky::FlakyCore1>,
     /// The power domain's analog registers.
     pub p33: p33::P33,
+    /// Booted by the FM-1 m-bootloader. Only this handoff models the LSB/OSC gate.
+    mboot: bool,
+    /// End (in peripheral ticks) and count latched at the start of a GPCNT gate.
+    gpcnt_gate: Option<(u64, u32)>,
     /// The FFT / vector unit (JL_FFT, 0x1EE0400; hwdsp.rs).
     pub hwdsp: hwdsp::HwDsp,
     /// The EQ (JL_EQ, 0x1E000, its RAM at 0x1E800; hweq.rs).
@@ -572,6 +576,8 @@ impl Soc {
             unknown_log: Vec::new(),
             flaky_core1: None,
             p33: Default::default(),
+            mboot: false,
+            gpcnt_gate: None,
             hwdsp: Default::default(),
             hweq: hweq::HwEq::new(),
             hwsrc: Default::default(),
@@ -590,6 +596,11 @@ impl Soc {
         soc.sfr_set(PLL0_CON1, PLL0_BOOT.1);
         // Both PC limit windows as an FM-1 starts them, 0..0x07FFFFFF (pi32v2-isa
         // hw/fm1-2026-11-15-excprobe, group 6, read from a RAM app the ROM started)
+        // Core 1 as either loader hands it over, M-VAVE's and m-bootloader's alike: held in reset,
+        // C1_CON (0x1EEE004) bit 1 set and bit 3 (run) clear. A firmware that checks the core is
+        // held before it touches its stack (JamesOS 1.0: `(C1_CON & 0xA) == 2`, else it stops)
+        // read 0 here and never started. `take_boot` keeps it for a reset.
+        soc.sfr_set(0x1eee004, 2);
         soc.sfr_set(0x1eee380, 0x07ff_ffff);
         soc.sfr_set(0x1eee388, 0x07ff_ffff);
         soc
@@ -637,6 +648,10 @@ impl Soc {
         self.resets += 1;
         self.periph.chip_reset();
         self.p33.chip_reset(cause);
+        self.gpcnt_gate = None;
+        if self.mboot {
+            self.p33.mboot_supplies();
+        }
         let mut old = std::mem::take(&mut self.usb);
         if old.cable {
             self.usb.plug(self.periph.hz);
@@ -999,6 +1014,55 @@ impl Soc {
         (w[0].1 != 0 || w[1].1 != 0).then_some(w)
     }
 
+    fn mboot_handoff(&mut self) {
+        self.mboot = true;
+        self.p33.mboot_supplies();
+        self.sfr_set(0x10008, 0x0001_0200); // SYS_DIV: HSB /2, LSB /3
+        self.sfr_set(0x1000c, 0x0000_01c1); // CLK_CON0: PLL
+        self.sfr_set(0x10014, 6);           // CLK_CON2: 360 MHz
+        self.sfr_set(0x119a8, 0x0940_022b); // PLL1_CON0
+        self.sfr_set(0x119ac, 0x0750_310c); // PLL1_CON1
+        self.sfr_set(0x40204, 1);           // SFC_BAUD
+    }
+
+    // Latch the result only after the oscillator gate has elapsed.
+    fn update_gpcnt(&mut self) {
+        if let Some((end, count)) = self.gpcnt_gate {
+            if self.periph.cycles >= end {
+                self.sfr_set(0x11104, count);
+                let control = self.sfr_get(0x11100);
+                self.sfr_set(0x11100, control | 0x80);
+                self.gpcnt_gate = None;
+            }
+        }
+    }
+
+    fn write_gpcnt(&mut self, value: u32) {
+        self.update_gpcnt();
+        let old = self.sfr_get(0x11100);
+        let pending = if value & 0x40 != 0 { 0 } else { old & 0x80 };
+        self.sfr_set(0x11100, (value & !0xc0) | pending);
+        if value & 1 == 0 {
+            self.gpcnt_gate = None;
+            return;
+        }
+        // Rising EN, counting LSB over OSC, module clocked from HSB.
+        if old & 1 != 0 || value & 0x700e != 0x1000 || self.sfr_get(0x10010) & 0x70 != 0x30 {
+            return;
+        }
+        let pll_mhz = match self.sfr_get(0x10014) & 0xff {
+            6 => 360,
+            7 => 396,
+            _ => return,
+        };
+        let div = self.sfr_get(0x10008);
+        let divisor = (((div >> 16) & 3) + 1) * (((div >> 8) & 7) + 1);
+        let gate = 32u64 << ((value >> 8) & 15);
+        let duration = (gate * self.periph.hz).div_ceil(24_000_000);
+        let count = gate * pll_mhz / (24 * u64::from(divisor));
+        self.gpcnt_gate = Some((self.periph.cycles.saturating_add(duration), count as u32));
+    }
+
     fn sfr_get(&mut self, addr: u32) -> u32 {
         if addr < SFR_LO_END && addr & 3 == 0 {
             return self.sfr_lo[(addr >> 2) as usize];
@@ -1338,6 +1402,16 @@ impl Bus for Soc {
 impl Soc {
     #[inline(never)]
     fn read32_slow(&mut self, addr: u32) -> u32 {
+        if self.mboot {
+            match addr {
+                0x11100 | 0x11104 => {
+                    self.update_gpcnt();
+                    return self.sfr_get(addr);
+                }
+                0x40204 => return self.sfr_get(addr),
+                _ => {}
+            }
+        }
         match self.region(addr) {
             Region::Xip => {
                 let o = (addr - XIP_BASE) as usize;
@@ -1468,6 +1542,14 @@ impl Soc {
 
     #[inline(never)]
     fn write32_slow(&mut self, addr: u32, value: u32) {
+        if self.mboot {
+            match addr {
+                0x11100 => return self.write_gpcnt(value),
+                0x11104 => return, // NUM is read-only
+                0x40204 => return self.sfr_set(addr, value),
+                _ => {}
+            }
+        }
         match self.region(addr) {
             Region::Xip | Region::XipFlash => self.log_unknown(addr, 4, true, value), // flash writes go via the ROM
             Region::Ram => self.ram.write32_end(addr - RAM_BASE, value),
@@ -1735,6 +1817,57 @@ pub fn write_boot_info(soc: &mut Soc, at: u32, flash: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn core_1_starts_held_and_timer4_keeps_its_period() {
+        // what JamesOS 1.0 checks before anything else: core 1 held in reset (C1_CON bit 1, not
+        // bit 3), and later TIMER4 as it set it, `T4_CON & 0xff == 9` and T4_PRD 0xFFFFFFFF
+        let mut soc = Soc::new(1 << 20, vec![0; 0x1000]);
+        assert_eq!(soc.read32(0x1eee004) & 0xa, 2, "core 1 held at start");
+        // a pause and a resume of core 1 (bits 2 and 3 as pulses) leave the held bit as written
+        soc.write32(0x1eee004, 2 | 4);
+        assert_eq!(soc.read32(0x1eee004) & 0x12, 0x12, "paused, still held");
+        soc.write32(0x10800, 0);
+        soc.write32(0x10808, 0xffff_ffff);
+        soc.write32(0x10804, 0);
+        soc.write32(0x10800, (2 << 2) | 1 | (1 << 14));
+        assert_eq!(soc.read32(0x10800) & 0xff, 9);
+        assert_eq!(soc.read32(0x10808), 0xffff_ffff, "the period reads back");
+    }
+
+    #[test]
+    fn mboot_lsb_counter_obeys_the_gate_and_clock_dividers() {
+        let mut soc = Soc::new(1 << 20, vec![]);
+        soc.mboot_handoff();
+        soc.periph.hz = 396_000_000;
+        soc.write32(0x10010, 3 << 4);
+        for (source, prescaler, width, expected) in [
+            (6, 0x10200, 12, 327_680), (7, 0x10200, 12, 360_448),
+            (7, 0x10000, 11, 540_672),
+        ] {
+            soc.write32(0x10014, source);
+            soc.write32(0x10008, prescaler);
+            soc.write32(0x11100, 0x1041 | width << 8);
+            soc.periph.cycles += ((32 << width) * 396 / 24) - 1;
+            assert_eq!(soc.read32(0x11100) & 0x80, 0);
+            soc.periph.cycles += 1;
+            assert_eq!(soc.read32(0x11100) & 0x80, 0x80);
+            assert_eq!(soc.read32(0x11104), expected);
+            soc.write32(0x11100, 0x40);
+            assert_eq!(soc.read32(0x11100), 0);
+        }
+        soc.write32(0x11100, 0x1c01);
+        soc.write32(0x11100, 0);
+        soc.periph.cycles += 10_000_000;
+        assert_eq!(soc.read32(0x11100), 0, "cancelled before completion");
+        soc.write32(0x10010, 0);
+        soc.write32(0x11100, 0x1c01);
+        soc.periph.cycles += 10_000_000;
+        assert_eq!(soc.read32(0x11100) & 0x80, 0, "module clock off");
+        assert_eq!(soc.read32(0x40204), 1);
+        soc.write32(0x40204, 5);
+        assert_eq!(soc.read32(0x40204), 5);
+    }
 
     #[test]
     fn core_1_polling_timer4_does_not_move_the_clock() {

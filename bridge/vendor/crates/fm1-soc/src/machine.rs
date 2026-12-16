@@ -1106,9 +1106,14 @@ impl Machine {
     /// The same from a package already unpacked: its board and flash chip, the SPL's boot parameters
     /// (`stock_boot`) and, with `Options::sfc`, the SFC as the loader leaves it.
     pub fn from_stock(st: Stock, o: &Options) -> Machine {
+        // All three FM-1 release packages for 1.0.1 carry this build identity.
+        let mboot = st.board == crate::Board::Fm1 && st.identity == "FM-1_9673597";
         let (mut cpu, mut soc) = Self::start(st.xip, st.entry, o);
+        if mboot {
+            soc.mboot_handoff();
+        }
         cpu.regs[0] = stock_boot(&mut soc, &st.flash, BOOT_PARAMS, st.board);
-        if o.sfc {
+        if o.sfc || mboot {
             soc.sfc_boot(st.key, st.app_end);
         }
         Self::booted(cpu, soc, st.usr, st.usr_layout)

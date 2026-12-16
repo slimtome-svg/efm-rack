@@ -88,6 +88,15 @@ impl P33 {
         self.changed += 1;
     }
 
+    /// Supply state after the FM-1 m-bootloader 3.0 handoff.
+    pub(super) fn mboot_supplies(&mut self) {
+        for (addr, value) in [(0x00, 0x77), (0x01, 0x60), (0x02, 0x18), (0x05, 0x47),
+                              (0x06, 0x0f), (0x09, 0x1f), (0x11, 0x05), (0x17, 0x20)] {
+            self.regs[addr] = value;
+        }
+        self.changed += 1;
+    }
+
     /// A register's value as the firmware last left it (`rtc`: the RTC domain's bank).
     pub fn reg(&self, addr: u16, rtc: bool) -> u8 {
         self.regs[Self::index(addr, rtc)]
